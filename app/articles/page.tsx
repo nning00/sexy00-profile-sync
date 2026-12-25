@@ -5,6 +5,7 @@ import ArticleCenterNav from "@/components/ArticleCenterNav";
 import GuideShortcuts from "@/components/GuideShortcuts";
 import JsonLd from "@/components/JsonLd";
 import SiteHeader from "@/components/SiteHeader";
+import { articleListing } from "@/lib/article-recommendations";
 import { getArticleCategories, getPublishedArticleCards } from "@/lib/cms";
 import { completeOpenGraph } from "@/lib/seo-metadata";
 import { absoluteUrl, breadcrumbStructuredData } from "@/lib/structured-data";
@@ -22,10 +23,11 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   const { view } = await searchParams;
   const [allArticles, categories] = await Promise.all([getPublishedArticleCards(), getArticleCategories()]);
   const featured = view === "featured";
-  const heading = featured ? "熱門文章" : "全部文章";
-  const displayed = featured
-    ? allArticles.filter((item) => item.is_featured).sort((a, b) => (a.featured_order ?? 0) - (b.featured_order ?? 0))
-    : allArticles;
+  const { heading, displayed } = articleListing(allArticles, featured);
+  function readingLink(slug: string, label: string) {
+    if (!displayed.some((article) => article.slug === slug)) return label;
+    return <Link href={`/articles/${slug}`} style={{ color: "var(--editorial-accent)", textDecoration: "underline", textUnderlineOffset: ".2em" }}>{label}</Link>;
+  }
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -46,7 +48,15 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         <div className="article-breadcrumbs"><Link href="/">首頁</Link><span>/</span><strong>{heading}</strong></div>
         <p className="eyebrow">ARTICLE CENTER</p>
         <h1>{heading}</h1>
-        <p>想核對報價、改期或保護個資？依主題找清單與訊息範本，或先比較不同地區與服務方式。</p>
+        {featured ? (
+          <p>想找其他主題？選擇「全部文章」，或依分類查找預約、安全和舒壓指南。</p>
+        ) : (
+          <p>
+            預約前先{readingLink("service-quote-total-checklist", "核對報價與總費用")}。
+            行程有變時，記得{readingLink("appointment-change-message-templates", "用訊息確認改期或取消")}。
+            分享照片前，先{readingLink("photo-sharing-privacy-checklist", "檢查個資與定位資訊")}。
+          </p>
+        )}
       </header>
       <GuideShortcuts />
       <ArticleCenterNav categories={categories} active={featured ? "featured" : "all"} />

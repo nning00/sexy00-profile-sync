@@ -1,6 +1,8 @@
 type Card = {
   slug: string;
   title: string;
+  is_featured?: boolean;
+  featured_order?: number | null;
   excerpt?: string | null;
   category?: string | null;
   category_id?: string | null;
@@ -29,6 +31,16 @@ export function publicCards<T extends Card>(cards: readonly T[]) {
     slugs.add(slug);
     return true;
   });
+}
+
+export function articleListing<T extends Card>(cards: readonly T[], featured: boolean) {
+  const available = publicCards(cards);
+  if (!featured) return { heading: "全部文章", displayed: available };
+  const selected = available.filter((card) => card.is_featured)
+    .sort((a, b) => (a.featured_order ?? 0) - (b.featured_order ?? 0));
+  // Match the homepage's first three picks when no public feature is configured.
+  if (!selected.length && available.length) return { heading: "首頁選讀", displayed: available.slice(0, 3) };
+  return { heading: "熱門文章", displayed: selected };
 }
 
 function category(card: Card) {
