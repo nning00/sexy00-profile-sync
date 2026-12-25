@@ -1,0 +1,93 @@
+.comparison,
+.directory {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  color: var(--ink);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.comparison caption,
+.directory caption {
+  text-align: left;
+  padding: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.comparison caption {
+  padding-top: 16px;
+}
+
+.comparison :is(th, td),
+.directory :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 12px;
+  text-align: left;
+}
+
+.comparison thead,
+.directory thead {
+  background: var(--mint);
+  color: var(--teal-deep);
+}
+
+.comparison th:first-child {
+  width: 24%;
+}
+
+.directory th:first-child {
+  width: 8rem;
+}
+
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.directory a,
+.reading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--deep-rose);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.cities a {
+  padding-inline: 10px;
+}
+
+.reading {
+  display: grid;
+  gap: 6px;
+}
+
+.reading a {
+  padding: 6px 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 540px) {
+  .comparison,
+  .directory {
+    font-size: 0.9375rem;
+  }
+
+  .comparison :is(th, td),
+  .directory :is(th, td) {
+    padding: 8px 5px;
+  }
+
+  .directory th:first-child {
+    width: 6.5rem;
+  }
+
+  .cities a {
+    padding-inline: 7px;
+  }
+}

@@ -3,7 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { articles } from "@/data/articles";
-import { articleParagraphs, getPublicNavigation, getPublishedArticle, getPublishedArticles, getSiteSettings, mediaUrl } from "@/lib/cms";
+import { articleParagraphs, getPublicNavigation, getPublishedArticle, getPublishedArticleCards, getSiteSettings, mediaUrl } from "@/lib/cms";
+import { articleRecommendations } from "@/lib/article-recommendations";
 import SiteHeader from "@/components/SiteHeader";
 import { articleCategoryName } from "@/components/ArticleCards";
 import JsonLd from "@/components/JsonLd";
@@ -87,7 +88,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const [article, publishedArticles, settings, navigation] = await Promise.all([
     findArticle(slug),
-    getPublishedArticles(8),
+    getPublishedArticleCards(),
     getSiteSettings(),
     getPublicNavigation(),
   ]);
@@ -95,17 +96,14 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const date = "published_at" in article && article.published_at ? article.published_at.slice(0, 10) : "date" in article ? article.date : "";
   const updatedDate = "updated_at" in article && article.updated_at ? article.updated_at.slice(0, 10) : date;
   const paragraphs = "content" in article ? articleParagraphs(article.content) : [];
-  const categorySlug = "article_categories" in article ? article.article_categories?.slug : undefined;
+  const categorySlug = "article_categories" in article && article.article_categories?.published ? article.article_categories.slug : undefined;
   const coverImage = "cover_image_path" in article ? article.cover_image_path : null;
   const publicCover = publicArticleCoverUrl(article.slug, coverImage, scopedMediaPath("articles/covers/"));
   const coverSrc = publicCover ?? (coverImage ? mediaUrl(coverImage) : undefined);
   const coverAlt = "cover_image_alt" in article ? article.cover_image_alt || article.title : article.title;
   const articleImages = "article_images" in article ? article.article_images ?? [] : [];
-  const contextualLinks = contextualArticleLinks[article.slug] ?? [];
-  const relatedArticles = [...publishedArticles, ...articles]
-    .filter((item, index, items) => item.slug !== slug && items.findIndex((candidate) => candidate.slug === item.slug) === index)
-    .sort((a, b) => Number(b.category === article.category) - Number(a.category === article.category))
-    .slice(0, 3);
+  const curated = Object.hasOwn(contextualArticleLinks, article.slug) ? contextualArticleLinks[article.slug] : [];
+  const { contextualLinks, relatedArticles } = articleRecommendations(publishedArticles, article, curated);
   const categoryName = articleCategoryName(article as never);
   const articleUrl = absoluteUrl(`/articles/${article.slug}`);
   const cityLinks = navigation.regions.flatMap((region) => (region.cities ?? [])

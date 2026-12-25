@@ -16,6 +16,23 @@ import { getCityFaqs, getCitySeoContent } from "@/data/city-seo-content";
 import { seoGuides } from "@/data/seo-guides";
 import CityPagination from "@/components/CityPagination";
 import { CITY_PAGE_SIZE, cityPageHref, cityPageNumber } from "@/lib/city-pagination";
+import { cityRecommendations } from "@/lib/article-recommendations";
+import styles from "./city-arrival.module.css";
+
+const arrivals = new Map([
+  ["taipei", {
+    question: "約在台北車站，怎麼說才不會走錯出口？",
+    answer: "台北車站是板南線（BL12）與淡水信義線（R10）的轉乘站。先確認是捷運還是台鐵大廳，再約好出口編號與站內或站外，例如「捷運 M2 出口外」，不用傳即時定位。",
+    label: "台北捷運出口與站內圖",
+    url: "https://web.metro.taipei/pages2026/WebStation/051/1",
+  }],
+  ["taichung", {
+    question: "高鐵台中站和台鐵台中站是同一站嗎？",
+    answer: "不是。搭高鐵到台中後，可從二樓 3 號出口沿通廊走到台鐵新烏日站，再搭往台中站的列車。若約在台中車站附近，請把步行、候車與車程算進抵達時間。",
+    label: "台灣高鐵台中站轉乘資訊",
+    url: "https://www.thsrc.com.tw/ArticleContent/3301e395-46b8-47aa-aa37-139e15708779/",
+  }],
+]);
 
 const withCity = (text: string, city: string) => text.replace(/\{city\}/g, city);
 export const revalidate = 300;
@@ -87,7 +104,7 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   const cityUrl = `/regions/${region.slug}/${city.slug}`;
   if (search.page === "1") permanentRedirect(cityUrl);
   if (page > 1 && (page > Math.ceil(profilePage.total / CITY_PAGE_SIZE) || !profilePage.profiles.length)) notFound();
-  const publishedArticles = allArticleCards.slice(0, 4);
+  const publishedArticles = cityRecommendations(allArticleCards, city.name);
   const displayedProfiles = profilePage.profiles;
   const profileTotal = profilePage.total;
   const profileCards: CityProfileCard[] = displayedProfiles.map((profile) => {
@@ -105,6 +122,9 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   const pageUrl = cityPageHref(cityUrl, page);
   const localContent = getCitySeoContent(city.slug, city.name);
   const cityFaqs = getCityFaqs(city.name, city.faqs);
+  const arrival = page === 1 ? arrivals.get(city.slug) : undefined;
+  const arrivalFaq = arrival && !cityFaqs.some((faq) => faq.question === arrival.question) ? arrival : undefined;
+  const visibleFaqs = arrivalFaq ? [arrivalFaq, ...cityFaqs] : cityFaqs;
   const cityStructuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -136,8 +156,8 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
       },
       {
         "@type": "FAQPage",
-        "@id": `${absoluteUrl(cityUrl)}#faq`,
-        mainEntity: cityFaqs.map((faq) => ({
+        "@id": `${absoluteUrl(pageUrl)}#faq`,
+        mainEntity: visibleFaqs.map((faq) => ({
           "@type": "Question",
           name: faq.question,
           acceptedAnswer: { "@type": "Answer", text: faq.answer },
@@ -167,6 +187,10 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
           <p>{city.gallery_description || `瀏覽${city.name}地區的成人形象介紹與公開資訊；實際內容與可安排情況，請透過正式聯絡方式確認。`}</p>
           <p className="city-profile-count">目前共整理 {profileTotal} 筆公開形象資訊；頁面數量不代表即時可安排。</p>
         </div>
+        {arrivalFaq && <aside className={styles.arrival} aria-labelledby="arrival-title">
+          <h2 id="arrival-title">{arrivalFaq.question}</h2>
+          <p>{arrivalFaq.answer} <a href={arrivalFaq.url} rel="noreferrer">{arrivalFaq.label}</a></p>
+        </aside>}
         <div className="city-gallery-heading"><h2>{city.gallery_title || `${city.name}${content.labels.city_gallery_heading_suffix}`}</h2></div>
         {profileCards.length ? <CityProfileGrid profiles={profileCards} regionSlug={slug} citySlug={citySlug} page={page} /> : <p className="city-empty">目前此地區尚無公開形象資料，請稍後再查看。</p>}
         <p className="city-page-status">第 {page}／{Math.max(1, Math.ceil(profileTotal / CITY_PAGE_SIZE))} 頁</p>
@@ -193,7 +217,7 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
         </div>
         <div className="city-guide-links">
           <h2>先閱讀流程與安全指南</h2>
-          {seoGuides.slice(0, 3).map((guide) => <Link href={`/guides/${guide.slug}`} key={guide.slug}><strong>{guide.title}</strong><span>{guide.description}</span></Link>)}
+          {seoGuides.map((guide) => <Link href={`/guides/${guide.slug}`} key={guide.slug}><strong>{guide.title}</strong><span>{guide.description}</span></Link>)}
         </div>
       </section>
 
