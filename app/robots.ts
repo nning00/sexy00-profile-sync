@@ -10,6 +10,6 @@ const siteUrl = (
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/api"] },
-    sitemap: [`${siteUrl}/sitemap.xml`, `${siteUrl}/sitemap-editorial.xml`],
+    sitemap: [`${siteUrl}/sitemap-editorial.xml`, `${siteUrl}/sitemap.xml`],
   };
 }

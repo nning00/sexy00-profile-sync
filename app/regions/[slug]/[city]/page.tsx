@@ -13,6 +13,7 @@ import JsonLd from "@/components/JsonLd";
 import { absoluteUrl, breadcrumbStructuredData, imageStructuredData } from "@/lib/structured-data";
 import CityProfileGrid, { type CityProfileCard } from "@/components/CityProfileGrid";
 import { getCityFaqs, getCitySeoContent } from "@/data/city-seo-content";
+import { hasCityQuestion, withCityPlanningFaq } from "@/data/city-planning-faq";
 import { seoGuides } from "@/data/seo-guides";
 import CityPagination from "@/components/CityPagination";
 import { CITY_PAGE_SIZE, cityPageHref, cityPageNumber } from "@/lib/city-pagination";
@@ -121,9 +122,9 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   });
   const pageUrl = cityPageHref(cityUrl, page);
   const localContent = getCitySeoContent(city.slug, city.name);
-  const cityFaqs = getCityFaqs(city.name, city.faqs);
+  const cityFaqs = withCityPlanningFaq(city.slug, page, getCityFaqs(city.name, city.faqs));
   const arrival = page === 1 ? arrivals.get(city.slug) : undefined;
-  const arrivalFaq = arrival && !cityFaqs.some((faq) => faq.question === arrival.question) ? arrival : undefined;
+  const arrivalFaq = arrival && !hasCityQuestion(cityFaqs, arrival.question) ? arrival : undefined;
   const visibleFaqs = arrivalFaq ? [arrivalFaq, ...cityFaqs] : cityFaqs;
   const cityStructuredData = {
     "@context": "https://schema.org",

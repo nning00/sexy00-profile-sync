@@ -15,7 +15,7 @@ export const sitemapSiteUrl = (
 
 const xmlHeaders = {
   "Content-Type": "application/xml; charset=utf-8",
-  "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+  "Cache-Control": "public, max-age=300, s-maxage=300, must-revalidate",
 };
 
 function escapeXml(value: string) {
@@ -59,4 +59,18 @@ export function validSitemapDate(value: string | null | undefined) {
   if (!value) return undefined;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+// A failed query is not evidence that the public catalogue has disappeared.
+export async function serveUrlSet(load: () => Promise<SitemapUrl[]>) {
+  try {
+    const urls = await load();
+    if (urls.length) return urlSetResponse(urls);
+  } catch {
+    // Avoid returning private data or a partial 200 when a read failed.
+  }
+  return new Response("Sitemap temporarily unavailable", {
+    status: 503,
+    headers: { "Cache-Control": "no-store", "Retry-After": "300" },
+  });
 }

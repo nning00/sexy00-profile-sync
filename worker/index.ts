@@ -1,3 +1,4 @@
+import { legacyIconDestination } from "../lib/legacy-icon-path";
 import handler from "vinext/server/fetch-handler";
 import { withRequestPerformance } from "../lib/request-performance";
 import { triggerProfileSync } from "./profile-sync-trigger.mjs";
@@ -37,6 +38,10 @@ const worker = {
   },
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
     const requestUrl = new URL(request.url);
+    const legacy = legacyIconDestination(requestUrl.pathname, request.method);
+    if (legacy && (requestUrl.hostname === CANONICAL_HOST || requestUrl.hostname === "www.sexy00.cc")) {
+      return Response.redirect("https://sexy00.cc" + legacy + requestUrl.search, 308);
+    }
     if (requestUrl.hostname === "www.sexy00.cc" || (requestUrl.hostname === CANONICAL_HOST && requestUrl.protocol !== "https:")) {
       requestUrl.protocol = "https:";
       requestUrl.hostname = CANONICAL_HOST;

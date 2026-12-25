@@ -17,8 +17,8 @@ const tag=e.GITHUB_SHA+'-'+e.GITHUB_RUN_ID;
 await controlledRelease({
  async validate(){
   const head=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();if(head!==e.GITHUB_SHA)throw Error('CHECKOUT_SHA_MISMATCH');
-  // Independently reviewed same-current-version verification, run 51773508828, 2026-12-25; health passed.
-  if(e.EXPECTED_PREVIOUS_VERSION!=='750ec9b5-6f45-4022-9fd7-ba596ed415c0'||e.EXPECTED_PREVIOUS_DEPLOYMENT!=='5e805eed-72ea-487e-82c7-a3e6fd201dd7')throw Error('UNVERIFIED_ROLLBACK_BASELINE');
+  // Independently reviewed same-current-version verification, run 51825092507, 2026-12-26 (Taiwan); health passed.
+  if(e.EXPECTED_PREVIOUS_VERSION!=='2811a822-0f13-48b2-a600-73a7c7300316'||e.EXPECTED_PREVIOUS_DEPLOYMENT!=='b50e2529-f452-42d0-9845-c18f0e8fed7f')throw Error('UNVERIFIED_ROLLBACK_BASELINE');
   const own=JSON.parse(readFileSync('package.json','utf8'));if(own.devDependencies.wrangler!=='4.92.0')throw Error('WRANGLER_VERSION_DRIFT');
   const target=JSON.parse(readFileSync(config,'utf8'));if(target.name!=='sexy00-site'||target.keep_vars!==true)throw Error('WRONG_WORKER_OR_VARIABLE_RETENTION');
   const history=await gh('actions/workflows/deploy-worker.yml/runs?per_page=100');previousReleaseGate(history.workflow_runs,e.GITHUB_RUN_ID);

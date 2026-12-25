@@ -1,3 +1,4 @@
+import { publicCards } from "@/lib/article-recommendations";
 import { publicCache } from "@/lib/public-cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { normalizeImagePosition } from "@/lib/image-position";
@@ -62,8 +63,9 @@ async function getPublishedProfilesUncached() {
       .eq("status", "published")
       .order("sort_order")
       .order("created_at", { ascending: false })
+      .order("id")
       .range(start, start + pageSize - 1);
-    if (error) return [];
+    if (error) throw error;
     profiles.push(...((data ?? []) as CmsProfileIndex[]));
     if ((data?.length ?? 0) < pageSize) break;
   }
@@ -172,13 +174,14 @@ async function getPublishedArticleCardsUncached() {
     .eq("status", "published")
     .order("sort_order")
     .order("published_at", { ascending: false });
-  if (!error) return (data ?? []) as unknown as CmsArticle[];
+  if (!error) return publicCards((data ?? []) as unknown as CmsArticle[]);
   const { data: legacyData, error: legacyError } = await supabase.from("articles")
-    .select("id,slug,title,excerpt,category,cover_image_path,seo_title,seo_description,published_at,updated_at")
+    .select("id,slug,title,excerpt,category,category_id,cover_image_path,seo_title,seo_description,published_at,updated_at,article_categories(slug,published)")
     .eq("status", "published")
     .order("sort_order")
     .order("published_at", { ascending: false });
-  return legacyError ? [] as CmsArticle[] : (legacyData ?? []) as CmsArticle[];
+  // Never degrade to a query which cannot distinguish unpublished categories.
+  return legacyError ? [] as CmsArticle[] : publicCards((legacyData ?? []) as unknown as CmsArticle[]);
 }
 
 async function getPublicRegionsUncached() {
@@ -188,7 +191,8 @@ async function getPublicRegionsUncached() {
     .eq("published", true)
     .order("sort_order");
   if (error) throw error;
-  return data ?? [];
+  // The region route returns 404 when it has no visible city.
+  return (data ?? []).filter((region) => region.cities?.some((city) => city.published));
 }
 
 async function getPublicNavigationUncached() {
@@ -298,9 +302,9 @@ export const getPublishedProfile = publicCache(getPublishedProfileUncached, ["pu
 export const getPublishedProfileSeoDuplicateCount = publicCache(getPublishedProfileSeoDuplicateCountUncached, ["published-profile-seo-duplicate-count"], { ...cacheOptions, tags: ["profiles"] });
 export const getRelatedProfiles = publicCache(getRelatedProfilesUncached, ["related-profiles"], { ...cacheOptions, tags: ["profiles", "regions"] });
 export const getPublishedArticles = publicCache(getPublishedArticlesUncached, ["published-articles"], { ...cacheOptions, tags: ["articles"] });
-export const getPublishedArticleCards = publicCache(getPublishedArticleCardsUncached, ["published-article-cards"], { ...cacheOptions, tags: ["articles"] });
-export const getPublicRegions = publicCache(getPublicRegionsUncached, ["public-regions-v2"], { ...cacheOptions, tags: ["regions"] });
-export const getPublicNavigation = publicCache(getPublicNavigationUncached, ["public-navigation-v2"], { ...cacheOptions, tags: ["regions", "articles"] });
+export const getPublishedArticleCards = publicCache(getPublishedArticleCardsUncached, ["published-article-cards-v2"], { ...cacheOptions, tags: ["articles", "article-categories"] });
+export const getPublicRegions = publicCache(getPublicRegionsUncached, ["public-regions-v3"], { ...cacheOptions, tags: ["regions"] });
+export const getPublicNavigation = publicCache(getPublicNavigationUncached, ["public-navigation-v3"], { ...cacheOptions, tags: ["regions", "articles", "article-categories"] });
 export const getPublishedArticle = publicCache(getPublishedArticleUncached, ["published-article"], { ...cacheOptions, tags: ["articles"] });
 export const getArticleCategories = publicCache(getArticleCategoriesUncached, ["article-categories"], { ...cacheOptions, tags: ["articles", "article-categories"] });
 export async function getSiteSettings() {
