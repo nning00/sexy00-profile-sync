@@ -6,6 +6,7 @@ import RegionNav from "@/components/RegionNav";
 import MobileMenu from "@/components/MobileMenu";
 import { getHomepageData, mediaUrl, serviceMediaUrl } from "@/lib/cms";
 import ArticleCards from "@/components/ArticleCards";
+import GuideShortcuts from "@/components/GuideShortcuts";
 import JsonLd from "@/components/JsonLd";
 import { regions as fallbackRegions } from "@/data/regions";
 import type { CSSProperties } from "react";
@@ -153,6 +154,7 @@ export default async function Home() {
             </article>
           ))}
         </div>
+        <GuideShortcuts />
       </section>
 
       <section className="promise section">

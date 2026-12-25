@@ -1,0 +1,26 @@
+.arrival {
+  max-width: 48rem;
+  margin: 0 auto 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  color: var(--ink);
+  background: var(--editorial-mint);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+
+.arrival h2 {
+  font-size: clamp(1.0625rem, 2vw, 1.25rem);
+  line-height: 1.5;
+  margin: 0 0 .375rem;
+}
+
+.arrival p {
+  margin: 0;
+  line-height: 1.75;
+}
+
+.arrival a {
+  color: var(--deep-rose);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
