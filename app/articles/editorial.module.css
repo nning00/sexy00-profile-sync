@@ -1,0 +1,25 @@
+.inlineLink {
+  color: var(--editorial-accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  overflow-wrap: anywhere;
+}
+
+.inlineLink:focus-visible,
+.inlineLink:hover {
+  text-decoration-thickness: 2px;
+}
+
+.sourceNote {
+  display: block;
+  margin-block-start: .5rem;
+  color: var(--ui-readable-muted);
+  font-size: .875rem;
+  line-height: 1.6;
+}
+
+.hubIntro p {
+  line-height: 1.8;
+  color: var(--ui-readable-muted);
+  margin: .375rem 0;
+}

@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { articles } from "@/data/articles";
+import { guideByArticle, referenceUrl, sourceLinksCheckedOn } from "@/data/article-editorial";
+import styles from "../editorial.module.css";
 import { articleParagraphs, getPublicNavigation, getPublishedArticle, getPublishedArticleCards, getSiteSettings, mediaUrl } from "@/lib/cms";
 import { articleRecommendations } from "@/lib/article-recommendations";
 import SiteHeader from "@/components/SiteHeader";
@@ -23,6 +25,28 @@ function isArticleSectionHeading(text: string) {
 }
 
 const contextualArticleLinks: Record<string, ContextualArticleLink[]> = {
+  "public-wifi-safety-checklist": [
+    { href: "/articles/forgot-sign-out-shared-computer", label: "用完共用電腦忘了登出，如何從其他裝置處理？" },
+    { href: "/articles/qr-code-safety-before-opening", label: "掃描店內 QR Code 時如何核對網址？" },
+  ],
+  "qr-code-safety-before-opening": [
+    { href: "/articles/suspicious-link-first-response", label: "已點可疑連結？依是否輸入資料或下載檔案處理" },
+  ],
+  "lock-screen-notification-privacy": [
+    { href: "/articles/stop-live-location-sharing", label: "檢查並停止即時位置分享" },
+    { href: "/articles/photo-sharing-privacy-checklist", label: "分享照片前，檢查畫面和定位資訊" },
+  ],
+  "safety-and-privacy-guide": [
+    { href: "/articles/intimate-image-threat-help-taiwan", label: "收到私密影像威脅時，如何保存紀錄與求助？" },
+    { href: "/articles/lock-screen-notification-privacy", label: "如何隱藏手機鎖定畫面的訊息預覽？" },
+  ],
+  "booking-privacy-payment-safety-checklist": [
+    { href: "/articles/service-quote-total-checklist", label: "核對報價，分清總費用和額外收費" },
+    { href: "/articles/qr-code-safety-before-opening", label: "先看網址再決定是否開啟 QR Code 連結" },
+  ],
+  "forgot-sign-out-shared-computer": [
+    { href: "/articles/public-wifi-safety-checklist", label: "外出使用公共 Wi-Fi，如何確認熱點與登入頁？" },
+  ],
   "how-to-spot-fake-photos-and-scams": [
     { href: "/articles/delivery-tea-avoiding-traps", label: "外送茶如何避免踩雷？新手挑選與安全守則" },
     { href: "/articles/delivery-tea-booking-guide", label: "外送茶怎麼預約？線上挑選、流程與注意事項" },
@@ -96,6 +120,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const date = "published_at" in article && article.published_at ? article.published_at.slice(0, 10) : "date" in article ? article.date : "";
   const updatedDate = "updated_at" in article && article.updated_at ? article.updated_at.slice(0, 10) : date;
   const paragraphs = "content" in article ? articleParagraphs(article.content) : [];
+  const sourceLinks = paragraphs.map(referenceUrl);
+  const guide = guideByArticle.get(article.slug);
+  const citations = [...new Set(sourceLinks.filter((url): url is string => Boolean(url)))];
   const categorySlug = "article_categories" in article && article.article_categories?.published ? article.article_categories.slug : undefined;
   const coverImage = "cover_image_path" in article ? article.cover_image_path : null;
   const publicCover = publicArticleCoverUrl(article.slug, coverImage, scopedMediaPath("articles/covers/"));
@@ -126,6 +153,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         headline: article.title,
         description: ("seo_description" in article && article.seo_description) || article.excerpt || undefined,
         articleSection: categoryName,
+        citation: citations.length ? citations : undefined,
         datePublished: "published_at" in article ? article.published_at || undefined : article.date || undefined,
         dateModified: "updated_at" in article ? article.updated_at || article.published_at || undefined : article.date || undefined,
         mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
@@ -143,7 +171,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       <JsonLd data={articleStructuredData} />
       <article className="article-shell">
         <div className="article-breadcrumbs"><Link href="/">首頁</Link><span>/</span><Link href="/articles">全部文章</Link>{categorySlug && <><span>/</span><Link href={`/articles/category/${categorySlug}`}>{categoryName}</Link></>}</div>
-        <p className="eyebrow">{categoryName} · SEO ARTICLE</p>
+        <p className="eyebrow">{categoryName}</p>
         <h1>{article.title}</h1>
         <div className="article-meta"><span>發布日期：{date}</span>{updatedDate && updatedDate !== date && <span>最後更新：{updatedDate}</span>}</div>
         <p className="article-lead">{article.excerpt}</p>
@@ -151,15 +179,30 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
         {coverSrc && <figure className="article-cover"><Image src={coverSrc} alt={coverAlt} fill unoptimized={Boolean(publicCover)} sizes="(max-width: 560px) calc(100vw - 50px), 740px" priority /></figure>}
         {"sections" in article
           ? article.sections.map(([heading, content]) => <section key={heading}><h2>{heading}</h2><p>{content}</p></section>)
-          : paragraphs.map((paragraph, index) => <section key={`${index}-${paragraph.slice(0, 12)}`}>{isArticleSectionHeading(paragraph) ? <h2>{paragraph}</h2> : <p>{paragraph}</p>}</section>)}
+          : paragraphs.map((paragraph, index) => (
+            <section key={`${index}-${paragraph.slice(0, 12)}`}>
+              {isArticleSectionHeading(paragraph) ? <h2>{paragraph}</h2> : (
+                <p>{sourceLinks[index]
+                  ? <a className={styles.inlineLink} href={sourceLinks[index]} rel="noreferrer">{paragraph}</a>
+                  : paragraph}</p>
+              )}
+            </section>
+          ))}
+        {citations.length > 0 && <small className={styles.sourceNote}>
+          原文連結核對：<time dateTime={sourceLinksCheckedOn}>{sourceLinksCheckedOn}</time>。
+          {slug === "lock-screen-notification-privacy" && "iPhone 請在 Apple 手冊選取自己的 iOS 版本；Android 請比對手機品牌提供的通知選項。"}
+        </small>}
         {articleImages.length > 0 && <section className="article-body-gallery" aria-label="文章圖片">
           {articleImages.map((image, index) => <figure key={image.id || `${image.storage_path}-${index}`}>
             <Image src={mediaUrl(image.storage_path)} alt={image.alt_text || `${article.title}文章圖片 ${index + 1}`} fill sizes="(max-width: 560px) calc(100vw - 50px), 740px" />
           </figure>)}
         </section>}
-        {contextualLinks.length > 0 && <section className="article-context-links" aria-labelledby="article-context-links-title">
+        {(guide || contextualLinks.length > 0) && <section className="article-context-links" aria-labelledby="article-context-links-title">
           <h2 id="article-context-links-title">相關指南</h2>
-          <ul>{contextualLinks.map((item) => <li key={item.href}><Link href={item.href}>{item.label}</Link></li>)}</ul>
+          <ul>
+            {guide && <li><Link href={guide.href}>{guide.label}</Link></li>}
+            {contextualLinks.map((item) => <li key={item.href}><Link href={item.href}>{item.label}</Link></li>)}
+          </ul>
         </section>}
         <section className="article-city-links" aria-labelledby="article-city-links-title">
           <h2 id="article-city-links-title">瀏覽城市公開資訊</h2>

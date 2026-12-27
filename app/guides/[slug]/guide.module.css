@@ -1,3 +1,39 @@
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 14px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.lead {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.125rem);
+  line-height: 1.8;
+}
+
+.lead + .directorySection {
+  padding-top: 16px;
+}
+
+.steps {
+  margin: 12px 0 0;
+  padding-inline-start: 1.6em;
+  list-style: decimal;
+}
+
+.steps li + li {
+  margin-top: 8px;
+}
+
+.steps li::marker {
+  color: var(--deep-rose);
+  font-weight: 700;
+}
+
 .comparison,
 .directory {
   width: 100%;
@@ -89,5 +125,9 @@
 
   .cities a {
     padding-inline: 7px;
+  }
+
+  .comparison :is(th, td) {
+    vertical-align: top;
   }
 }
