@@ -1,4 +1,4 @@
-import { seoGuides } from "@/data/seo-guides";
+import { guideIndexModified, seoGuides } from "@/data/seo-guides";
 import { publicCards } from "@/lib/article-recommendations";
 import { getContentSettings, getPublicRegions, type CmsArticle } from "@/lib/cms";
 import { publicCache } from "@/lib/public-cache";
@@ -25,7 +25,13 @@ export async function coreUrls() {
     }),
     ...categories.data.filter(({ slug }) => safeSlug.test(slug)).map(({ slug }) => "/articles/category/" + slug),
   ];
-  return paths.map((path) => ({ url: sitemapSiteUrl + path }));
+  // Use actual editorial revisions, not build time or a profile sync timestamp.
+  const revisions = new Map(seoGuides.map(({ slug, dateModified }) => ["/guides/" + slug, dateModified]));
+  revisions.set("/guides", guideIndexModified);
+  return paths.map((path) => ({
+    url: sitemapSiteUrl + path,
+    lastModified: validSitemapDate(revisions.get(path)),
+  }));
 }
 
 // Don't fall back to demonstration articles or a query without category visibility.

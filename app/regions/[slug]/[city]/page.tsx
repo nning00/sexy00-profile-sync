@@ -13,6 +13,7 @@ import JsonLd from "@/components/JsonLd";
 import { absoluteUrl, breadcrumbStructuredData, imageStructuredData } from "@/lib/structured-data";
 import CityProfileGrid, { type CityProfileCard } from "@/components/CityProfileGrid";
 import { getCityFaqs, getCitySeoContent } from "@/data/city-seo-content";
+import { cityEditorialMetadata, cityTravelSource } from "@/data/city-editorial";
 import { hasCityQuestion, withCityPlanningFaq } from "@/data/city-planning-faq";
 import { seoGuides } from "@/data/seo-guides";
 import CityPagination from "@/components/CityPagination";
@@ -32,6 +33,12 @@ const arrivals = new Map([
     answer: "不是。搭高鐵到台中後，可從二樓 3 號出口沿通廊走到台鐵新烏日站，再搭往台中站的列車。若約在台中車站附近，請把步行、候車與車程算進抵達時間。",
     label: "台灣高鐵台中站轉乘資訊",
     url: "https://www.thsrc.com.tw/ArticleContent/3301e395-46b8-47aa-aa37-139e15708779/",
+  }],
+  ["kaohsiung", {
+    question: "高鐵左營站和高雄車站是同一站嗎？",
+    answer: "不是。高鐵左營站可轉乘捷運左營站（R16），高雄車站則是捷運紅線的 R11。車票寫「左營」而目的地在高雄車站時，請把轉乘和出站時間另外算進去。",
+    label: "高雄捷運左營站位置圖",
+    url: "https://www.krtc.com.tw/Guide/station_map?n=R16",
   }],
 ]);
 
@@ -71,8 +78,9 @@ export async function generateMetadata({ params, searchParams }: CityPageProps):
   const [location, settings] = await Promise.all([getLocation(slug, citySlug), getSiteSettings()]);
   if (!location.region || !location.city) return {};
   const url = cityPageHref(`/regions/${slug}/${citySlug}`, page);
-  const title = page > 1 ? `${location.city.name}公開形象列表｜第 ${page} 頁` : location.city.seo_title || `${location.city.name}成人形象介紹與預約諮詢`;
-  const baseDescription = location.city.seo_description || `${location.city.name}地區的成人形象展示與合法預約諮詢資訊。重視隱私、成年限定、清楚溝通與雙方同意。`;
+  const editorial = cityEditorialMetadata(location.city);
+  const title = page > 1 ? `${location.city.name}公開形象列表｜第 ${page} 頁` : editorial.title || `${location.city.name}成人形象介紹與預約諮詢`;
+  const baseDescription = editorial.description || `${location.city.name}地區的成人形象展示與合法預約諮詢資訊。重視隱私、成年限定、清楚溝通與雙方同意。`;
   const description = page > 1 ? `${location.city.name}公開形象列表第 ${page} 頁。${baseDescription}` : baseDescription;
   return {
     title,
@@ -122,6 +130,7 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   });
   const pageUrl = cityPageHref(cityUrl, page);
   const localContent = getCitySeoContent(city.slug, city.name);
+  const travelSource = cityTravelSource(city.slug);
   const cityFaqs = withCityPlanningFaq(city.slug, page, getCityFaqs(city.name, city.faqs));
   const arrival = page === 1 ? arrivals.get(city.slug) : undefined;
   const arrivalFaq = arrival && !hasCityQuestion(cityFaqs, arrival.question) ? arrival : undefined;
@@ -215,6 +224,11 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
           <h2 id="city-local-guide-title">{city.name}詢問前的地區確認</h2>
           <p>常見搜尋生活圈包含下列區域；是否能安排、交通時間與實際地點仍以正式回覆為準。</p>
           <ul>{localContent.areas.map((area) => <li key={area}>{area}</li>)}</ul>
+          {page === 1 && <div className={styles.sources}>
+            <a href={travelSource.url} rel="noreferrer">{travelSource.label}</a>
+            {city.slug === "kaohsiung" && <a href="https://www.krtc.com.tw/Guide/station_map?n=R11" rel="noreferrer">高雄捷運高雄車站位置圖</a>}
+            {region.slug === "east-islands" && <Link href="/regions/east-islands#travel-check">東部及離島出發前查核表</Link>}
+          </div>}
         </div>
         <div className="city-guide-links">
           <h2>先閱讀流程與安全指南</h2>

@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 const shortcuts = [
-  { slug: "taiwan-region-directory", title: "全台地區總覽", description: "依專區查找城市" },
-  { slug: "delivery-tea-guide", title: "外送茶指南", description: "核對費用與交通費" },
-  { slug: "fixed-location-guide", title: "定點茶指南", description: "比較地點與安排方式" },
+  { slug: "taiwan-region-directory", title: "全台縣市對照表", description: "從北部查到離島" },
+  { slug: "delivery-tea-guide", title: "外送茶流程", description: "看懂報價與交通費" },
+  { slug: "fixed-location-guide", title: "定點茶是什麼？", description: "與外送茶比較" },
 ];
 
 export default function GuideShortcuts() {

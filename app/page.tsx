@@ -11,6 +11,7 @@ import JsonLd from "@/components/JsonLd";
 import { regions as fallbackRegions } from "@/data/regions";
 import type { CSSProperties } from "react";
 import { mediaVariantUrl } from "@/lib/media-image";
+import { homeCopy, homePaymentNote } from "@/lib/home-editorial";
 
 const fallbackFaqs = [
   { question: "如何進行預約諮詢？", answer: "請點選網站上的 LINE 按鈕，簡單說明希望了解的內容、日期與方便聯絡的時間。我們會透過 LINE 回覆並確認後續流程。" },
@@ -70,8 +71,8 @@ export default async function Home() {
       <section className="hero" id="top">
         <div className="hero-sun" aria-hidden="true" />
         <div className="hero-copy" id="main-content" tabIndex={-1}>
-          <h1>{settings.homepage.hero_title}</h1>
-          <p className="hero-text">{settings.homepage.hero_text}</p>
+          <h1>{homeCopy("heading", settings.homepage.hero_title)}</h1>
+          <p className="hero-text">{homeCopy("summary", settings.homepage.hero_text)}</p>
           <div className="hero-actions">
             <a className="button primary" href={settings.brand.line_url} target="_blank" rel="noopener noreferrer">{settings.homepage.hero_primary_cta}<span aria-hidden="true">↗</span></a>
             <a className="hero-text-link" href="#gallery">瀏覽形象內容 <span aria-hidden="true">↓</span></a>
@@ -108,19 +109,23 @@ export default async function Home() {
 
       <section className="intro section" id="about">
         <div className="intro-title">
-          <h2>{settings.homepage.intro_title}</h2>
+          <h2>{homeCopy("introTitle", settings.homepage.intro_title)}</h2>
         </div>
         <div className="intro-copy">
-          <p>{settings.homepage.intro_text}</p>
-          <p>{settings.homepage.intro_legal_text}</p>
-          <a href="#services">了解服務方式 <span aria-hidden="true">→</span></a>
+          <p>{homeCopy("intro", settings.homepage.intro_text)}</p>
+          <p>{homePaymentNote(settings.homepage.intro_legal_text)}</p>
+          <nav aria-label="初次查詢" className="intro-reading">
+            <Link href="/guides/taiwan-region-directory">查縣市與車站</Link>
+            <Link href="/guides/booking-safety-guide">辨認付款警訊</Link>
+            <a href="#services">了解服務方式 <span aria-hidden="true">→</span></a>
+          </nav>
         </div>
       </section>
 
       <section className="gallery-section section" id="gallery">
         <div className="section-heading gallery-heading">
-          <div><h2>{settings.gallery.title}</h2></div>
-          <p>{settings.gallery.description}</p>
+          <div><h2>{homeCopy("galleryTitle", settings.gallery.title)}</h2></div>
+          <p>{homeCopy("galleryIntro", settings.gallery.description)}</p>
         </div>
         <div className="gallery-grid">
           {settings.gallery.images.map((image, index) => {

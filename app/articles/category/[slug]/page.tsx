@@ -5,9 +5,11 @@ import ArticleCards from "@/components/ArticleCards";
 import ArticleCenterNav from "@/components/ArticleCenterNav";
 import JsonLd from "@/components/JsonLd";
 import SiteHeader from "@/components/SiteHeader";
-import { getArticleCategories, getPublishedArticles, getSiteSettings } from "@/lib/cms";
+import { getArticleCategories, getPublishedArticleCards, getSiteSettings } from "@/lib/cms";
+import { guidesByCategory, safetyShortcuts } from "@/data/article-editorial";
+import styles from "../../editorial.module.css";
 import { completeOpenGraph } from "@/lib/seo-metadata";
-import { breadcrumbStructuredData } from "@/lib/structured-data";
+import { absoluteUrl, breadcrumbStructuredData } from "@/lib/structured-data";
 
 const legacyCategorySlugs: Record<string, string> = {
   "category-dcfc5c5785": "safety-guide",
@@ -37,5 +39,63 @@ const categoryDescriptions: Record<string, string> = {
 };
 function categoryDescription(slug: string, value?: string | null) { const current = value?.trim() || ""; return !current || /^請在後台填寫/.test(current) ? categoryDescriptions[slug] || "瀏覽這個分類的最新文章與實用資訊。" : current; }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> { const { slug } = await params; const [{ category }, settings] = await Promise.all([categoryData(slug), getSiteSettings()]); if (!category) return {}; const cleanTitle = withoutBrandSuffix(category.seo_title, settings.brand.name); const title = cleanTitle || `${category.name}｜文章分類`; const description = categoryDescription(category.slug, category.seo_description); const url = `/articles/category/${category.slug}`; return { title, description, alternates: { canonical: url }, openGraph: completeOpenGraph({ url, siteName: settings.brand.name, title, description }) }; }
-export default async function ArticleCategoryPage({ params }: { params: Promise<{ slug: string }> }) { const { slug } = await params; const [{ categories, category, hasReadableSlug }, allArticles] = await Promise.all([categoryData(slug), getPublishedArticles()]); if (legacyCategorySlugs[slug] && hasReadableSlug) redirect(`/articles/category/${legacyCategorySlugs[slug]}`); if (!category) notFound(); const filtered = allArticles.filter((item) => item.category_id === category.id || (!item.category_id && item.category === category.name)); const categoryPath = `/articles/category/${category.slug}`; const description = categoryDescription(category.slug, category.seo_description); const breadcrumbData = { "@context": "https://schema.org", ...breadcrumbStructuredData([{ name: "首頁", path: "/" }, { name: "全部文章", path: "/articles" }, { name: category.name, path: categoryPath }]) }; return <><SiteHeader /><main className="article-center" id="main-content" tabIndex={-1}><JsonLd data={breadcrumbData} /><header><div className="article-breadcrumbs"><Link href="/">首頁</Link><span>/</span><Link href="/articles">全部文章</Link><span>/</span><strong>{category.name}</strong></div><p className="eyebrow">ARTICLE CATEGORY</p><h1>{category.name}</h1><p>{description}</p></header><ArticleCenterNav categories={categories} active={category.slug} />{filtered.length ? <ArticleCards articles={filtered} /> : <p className="article-empty">目前這個分類尚無文章。</p>}</main></>; }
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const [{ category }, settings] = await Promise.all([categoryData(slug), getSiteSettings()]);
+  if (!category) return {};
+  const cleanTitle = withoutBrandSuffix(category.seo_title, settings.brand.name);
+  const title = category.slug === "safety-guide" && (!cleanTitle || cleanTitle === category.name)
+    ? "安全指南｜付款前防詐、誤點連結與個資外洩處理"
+    : cleanTitle || `${category.name}｜文章分類`;
+  const description = categoryDescription(category.slug, category.seo_description);
+  const url = `/articles/category/${category.slug}`;
+  return { title, description, alternates: { canonical: url }, openGraph: completeOpenGraph({ url, siteName: settings.brand.name, title, description }) };
+}
+
+export default async function ArticleCategoryPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const [{ categories, category, hasReadableSlug }, allArticles] = await Promise.all([categoryData(slug), getPublishedArticleCards()]);
+  if (legacyCategorySlugs[slug] && hasReadableSlug) redirect(`/articles/category/${legacyCategorySlugs[slug]}`);
+  if (!category) notFound();
+  const filtered = allArticles.filter((item) => item.category_id === category.id || (!item.category_id && item.category === category.name));
+  const categoryPath = `/articles/category/${category.slug}`;
+  const description = categoryDescription(category.slug, category.seo_description);
+  const shortcuts = category.slug === "safety-guide" ? safetyShortcuts(filtered) : [];
+  const guide = guidesByCategory.get(category.slug);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      breadcrumbStructuredData([{ name: "首頁", path: "/" }, { name: "全部文章", path: "/articles" }, { name: category.name, path: categoryPath }]),
+      {
+        "@type": "ItemList", name: category.name, numberOfItems: filtered.length,
+        itemListElement: filtered.map(({ title, slug }, index) => ({
+          "@type": "ListItem", position: index + 1, name: title, url: absoluteUrl(`/articles/${slug}`),
+        })),
+      },
+    ],
+  };
+  return <>
+    <SiteHeader />
+    <main className="article-center" id="main-content" tabIndex={-1}>
+      <JsonLd data={structuredData} />
+      <header>
+        <div className="article-breadcrumbs"><Link href="/">首頁</Link><span>/</span><Link href="/articles">全部文章</Link><span>/</span><strong>{category.name}</strong></div>
+        <p className="eyebrow">ARTICLE CATEGORY</p>
+        <h1>{category.name}</h1>
+        <p>{description}</p>
+        {guide && <p>主題整理：<Link className={styles.inlineLink} href={guide.href}>{guide.label}</Link></p>}
+      </header>
+      {shortcuts.length > 0 && <nav className="guide-shortcuts" aria-label="依目前遇到的情況找安全指南">
+        {shortcuts.map(({ slug, title, detail }) => (
+          <Link href={`/articles/${slug}`} key={slug}>
+            <strong>{title}</strong>
+            <span>{detail}</span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        ))}
+      </nav>}
+      <ArticleCenterNav categories={categories} active={category.slug} />
+      {filtered.length ? <ArticleCards articles={filtered} /> : <p className="article-empty">目前這個分類尚無文章。</p>}
+    </main>
+  </>;
+}

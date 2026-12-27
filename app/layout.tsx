@@ -7,12 +7,13 @@ import GoogleAnalytics from "@/components/GoogleAnalytics";
 import JsonLd from "@/components/JsonLd";
 import { getPublicNavigation, getSiteSettings, mediaUrl } from "@/lib/cms";
 import { completeOpenGraph } from "@/lib/seo-metadata";
+import { homeCopy } from "@/lib/home-editorial";
 import { absoluteUrl, siteUrl } from "@/lib/structured-data";
 import "./site.css";
 
 const gaMeasurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID ?? "";
 const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const naturalDefaultDescription = "提供台北、台中、高雄等全台地區的定點外約、外送茶與舒壓預約資訊，整理城市形象、預約流程、安全指南與隱私說明。";
+const naturalDefaultDescription = "定點茶和外送茶差在哪裡？查詢台北、台中、高雄等全台城市資訊，對照交通費與報價範例，了解預約前該問的問題、個資保護和常見付款警訊。";
 
 function metadataDescription(value: string | undefined) {
   const description = value?.trim() ?? "";
@@ -24,10 +25,11 @@ function metadataDescription(value: string | undefined) {
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getSiteSettings();
   const faviconUrl = mediaUrl(settings.brand.favicon_image);
+  const title = homeCopy("title", settings.seo.default_title);
   const description = metadataDescription(settings.seo.default_description);
   return {
   metadataBase: new URL(siteUrl),
-  title: { default: settings.seo.default_title, template: `%s｜${settings.brand.name}` },
+  title: { default: title, template: `%s｜${settings.brand.name}` },
   description,
   alternates: { canonical: "/" },
   keywords: [settings.brand.name, "服務介紹", "預約指南", "常見問題", "台灣"],
@@ -43,14 +45,14 @@ export async function generateMetadata(): Promise<Metadata> {
   openGraph: completeOpenGraph({
     url: "/",
     siteName: settings.brand.name,
-    title: settings.seo.default_title,
+    title,
     description,
     image: mediaUrl(settings.homepage.hero_image),
     imageAlt: `${settings.brand.name}形象照`,
   }),
   twitter: {
     card: "summary_large_image",
-    title: settings.seo.default_title,
+    title,
     description,
     images: [mediaUrl(settings.homepage.hero_image)],
   },

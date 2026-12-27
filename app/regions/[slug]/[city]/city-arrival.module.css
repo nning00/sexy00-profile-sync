@@ -19,7 +19,20 @@
   line-height: 1.75;
 }
 
-.arrival a {
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem 1.25rem;
+  margin-top: 1rem;
+}
+
+.sources a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.arrival a, .sources a {
   color: var(--deep-rose);
   text-decoration: underline;
   text-underline-offset: .18em;

@@ -32,7 +32,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     getSiteSettings(),
     guide.relatedArticleSlugs?.length ? getPublishedArticleCards() : [],
   ]);
-  const relatedArticles = publicCards(articles).filter((article) => guide.relatedArticleSlugs?.includes(article.slug));
+  const cards = publicCards(articles);
+  const relatedArticles = cards.filter((article) => guide.relatedArticleSlugs?.includes(article.slug));
+  const showSafetyIndex = guide.slug === "booking-safety-guide" &&
+    cards.some((article) => article.article_categories?.slug === "safety-guide" && article.article_categories.published);
   const isDirectory = guide.slug === "taiwan-region-directory";
   const cityGroups = regions.map((region) => ({
     name: region.name,
@@ -43,17 +46,29 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
-      { "@type": "Article", "@id": `${guideUrl}#article`, headline: guide.title, description: guide.description, mainEntityOfPage: { "@type": "WebPage", "@id": guideUrl }, url: guideUrl, inLanguage: "zh-Hant", author: { "@id": `${siteUrl}/#organization` }, publisher: { "@id": `${siteUrl}/#organization` } },
+      {
+        "@type": "Article", "@id": `${guideUrl}#article`, headline: guide.title,
+        description: guide.description, mainEntityOfPage: { "@type": "WebPage", "@id": guideUrl },
+        url: guideUrl, inLanguage: "zh-Hant", dateModified: guide.dateModified,
+        author: { "@type": "Organization", "@id": `${siteUrl}/#organization`, name: settings.brand.name },
+        publisher: { "@id": `${siteUrl}/#organization` },
+        citation: guide.sections.flatMap((section) => section.source ? [section.source.href] : []),
+      },
       breadcrumbStructuredData([{ name: "首頁", path: "/" }, { name: "完整指南", path: "/guides" }, { name: guide.title, path: `/guides/${guide.slug}` }]),
       { "@type": "FAQPage", mainEntity: guide.faqs.map((faq) => ({ "@type": "Question", name: faq.question, acceptedAnswer: { "@type": "Answer", text: faq.answer } })) },
     ],
   };
   return <><SiteHeader /><main className="guide-page" id="main-content" tabIndex={-1}><JsonLd data={structuredData} /><article className="guide-shell">
     <nav className="article-breadcrumbs" aria-label="麵包屑"><Link href="/">首頁</Link><span>/</span><Link href="/guides">完整指南</Link></nav>
-    <p className="eyebrow">{guide.eyebrow}</p><h1>{guide.title}</h1><p className="guide-lead">{guide.description}</p>
-    <div className="article-author"><strong>{settings.brand.name}內容編輯團隊</strong><span>依公開資訊、安全原則與實際網站流程整理</span></div>
+    <p className="eyebrow">{guide.eyebrow}</p>
+    <h1>{guide.title}</h1>
+    <p className={styles.byline}>
+      <strong>{settings.brand.name}內容編輯團隊</strong>
+      <time dateTime={guide.dateModified}>{guide.dateModified.slice(0, 10)} 修訂</time>
+    </p>
+    <p className={styles.lead}>{guide.description}</p>
     {isDirectory && cityGroups.length > 0 && (
-      <section>
+      <section className={styles.directorySection}>
         <h2>全台地區與城市對照表</h2>
         <table className={styles.directory}>
           <caption>依本站目前公開的城市頁整理</caption>
@@ -69,16 +84,13 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             ))}
           </tbody>
         </table>
-        <div className={styles.reading}>
-          <a href="https://web.metro.taipei/pages2026/WebStation/051/1" rel="noreferrer">台北捷運：查台北車站出口與站內圖</a>
-          <a href="https://www.thsrc.com.tw/ArticleContent/3301e395-46b8-47aa-aa37-139e15708779/" rel="noreferrer">台灣高鐵：查台中站轉乘與接駁資訊</a>
-        </div>
       </section>
     )}
     {guide.sections.map((section) => (
       <section key={section.heading}>
         <h2>{section.heading}</h2>
         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        {section.steps && <ol className={styles.steps}>{section.steps.map((step) => <li key={step}>{step}</li>)}</ol>}
         {section.points && <ul>{section.points.map((point) => <li key={point}>{point}</li>)}</ul>}
         {section.table && (
           <table className={styles.comparison}>
@@ -91,12 +103,18 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             </tbody>
           </table>
         )}
+        {section.source && (
+          <div className={styles.reading}>
+            <a href={section.source.href} rel="noreferrer">{section.source.label}</a>
+          </div>
+        )}
       </section>
     ))}
     <section className="guide-faq"><h2>常見問題</h2>{guide.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</section>
     <section>
       <h2>延伸閱讀</h2>
       <div className={styles.reading}>
+        {showSafetyIndex && <Link href="/articles/category/safety-guide">已點連結或提供資料？按情況查看安全指南</Link>}
         {relatedArticles.map((article) => <Link key={article.slug} href={`/articles/${article.slug}`}>{article.title}</Link>)}
         {seoGuides.filter((item) => item.slug !== guide.slug).map((item) => (
           <Link key={item.slug} href={`/guides/${item.slug}`}>{item.title}</Link>
@@ -112,6 +130,8 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         )))}</div>
       </section>
     )}
-    <div className="article-notice">內容僅供一般資訊與安全教育使用，不構成法律、醫療或服務承諾；實際活動請遵守所在地法規。</div>
+    <div className="article-notice">
+      <strong>編輯原則：</strong>站內分類依公開頁面整理，案例與金額只作示範。段落下方的官方資料可用來查證，實際資訊以來源最新公告為準。本文不構成法律、醫療或服務承諾。
+    </div>
   </article></main></>;
 }

@@ -8,6 +8,8 @@ import BrandMark from "@/components/BrandMark";
 import JsonLd from "@/components/JsonLd";
 import MobileMenu from "@/components/MobileMenu";
 import RegionNav from "@/components/RegionNav";
+import { airportInfo, ferryInfo, railInfo } from "@/data/city-editorial";
+import styles from "./region-planning.module.css";
 import { getSiteSettings, mediaUrl } from "@/lib/cms";
 import { completeOpenGraph } from "@/lib/seo-metadata";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -110,7 +112,7 @@ export default async function RegionPage({ params }: { params: Promise<{ slug: s
       <div className="section-heading">
         <p className="eyebrow">CITY DIRECTORY</p>
         <h2 id="region-city-heading">選擇{region.name}城市</h2>
-        <p>請選擇想瀏覽的城市，查看該地區目前已公開的形象與相關資訊。</p>
+        <p>按目的地選擇城市，查看生活圈、交通及公開資訊。跨區移動可先查<Link className={styles.directory} href="/guides/taiwan-region-directory">全台縣市分區對照表</Link>。</p>
       </div>
       <div className="city-grid">
         {region.cities.map((city, index) => <Link className="city-card" href={`/regions/${region.slug}/${city.slug}`} key={city.slug}>
@@ -120,6 +122,21 @@ export default async function RegionPage({ params }: { params: Promise<{ slug: s
           <i>瀏覽{city.name} →</i>
         </Link>)}
       </div>
+      {region.slug === "east-islands" && (
+        <aside id="travel-check" aria-labelledby="travel-heading" className={styles.planning}>
+          <h2 id="travel-heading">東部及離島交通異動去哪查？</h2>
+          <p>出發前依交通方式核對去回程。若遇延誤，先確認下一班和接駁時間，再通知對方新的抵達時段。</p>
+          <ul>
+            <li><a href={railInfo.url} rel="noreferrer">{railInfo.label}</a>
+              搭車往宜蘭、花蓮或台東，先對照日期、車次及下車站，再看營運公告是否影響沿途路段。</li>
+            <li><a href={airportInfo.url} rel="noreferrer">{airportInfo.label}</a>
+              飛往澎湖要看「到站」班機，從澎湖返程則看「離站」。按航班號碼核對預計時間與最新狀態。</li>
+            <li><a href={ferryInfo.url} rel="noreferrer">{ferryInfo.label}</a>
+              搭澎湖輪往返高雄與馬公，先看航行方向、開航日及抵達日，出發前再查船公司異動公告。</li>
+          </ul>
+          <p>連結查核日：<time dateTime="2026-12-28">2026 年 12 月 28 日</time>。本站不提供即時班表，請以各單位最新公告為準。</p>
+        </aside>
+      )}
     </section>
   </main>;
 }
