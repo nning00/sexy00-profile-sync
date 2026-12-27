@@ -1,6 +1,6 @@
 import {pathToFileURL} from 'node:url';
-export const EXPECTED_VERSION='2811a822-0f13-48b2-a600-73a7c7300316';
-export const EXPECTED_DEPLOYMENT='b5a22f54-2627-4005-8cc4-851cebd654cc';
+export const EXPECTED_VERSION='5d66f7bd-d893-4afc-949b-cce19a4668ab';
+export const EXPECTED_DEPLOYMENT='99e34c45-574c-43bb-ba1a-c6288248cbd0';
 export async function verifySameVersion({account,token,approval,repository,attempt,fetchImpl=fetch}){
  if(approval!=='sexy00-same-current-version-once'||repository!=='nning00/sexy00-profile-sync'||String(attempt)!=='1')throw Error('Explicit single-attempt authorization missing');
  if(!/^[a-f0-9]{32}$/.test(account||'')||!token)throw Error('Existing sexy00 credentials missing');
