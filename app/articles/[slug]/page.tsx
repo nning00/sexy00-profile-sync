@@ -36,6 +36,19 @@ const contextualArticleLinks: Record<string, ContextualArticleLink[]> = {
     { href: "/articles/stop-live-location-sharing", label: "檢查並停止即時位置分享" },
     { href: "/articles/photo-sharing-privacy-checklist", label: "分享照片前，檢查畫面和定位資訊" },
   ],
+  "intimate-image-threat-help-taiwan": [
+    { href: "/articles/photo-sharing-privacy-checklist", label: "檢查照片中的定位、背景線索與分享對象" },
+  ],
+  "photo-sharing-privacy-checklist": [
+    { href: "/articles/intimate-image-threat-help-taiwan", label: "有人威脅散布照片時，怎麼保留證據並尋求協助？" },
+    { href: "/articles/stop-live-location-sharing", label: "除了照片定位，也要檢查手機是否還在分享即時位置" },
+  ],
+  "appointment-change-message-templates": [
+    { href: "/articles/smooth-booking-master-guide", label: "送出改期訊息後，怎麼確認新時間和費用？" },
+  ],
+  "smooth-booking-master-guide": [
+    { href: "/articles/appointment-change-message-templates", label: "改期、取消或遲到時，可直接改寫的通知範本" },
+  ],
   "safety-and-privacy-guide": [
     { href: "/articles/intimate-image-threat-help-taiwan", label: "收到私密影像威脅時，如何保存紀錄與求助？" },
     { href: "/articles/lock-screen-notification-privacy", label: "如何隱藏手機鎖定畫面的訊息預覽？" },

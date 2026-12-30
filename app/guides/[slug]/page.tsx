@@ -67,11 +67,15 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
       <time dateTime={guide.dateModified}>{guide.dateModified.slice(0, 10)} 修訂</time>
     </p>
     <p className={styles.lead}>{guide.description}</p>
-    {isDirectory && cityGroups.length > 0 && (
-      <section className={styles.directorySection}>
+    {isDirectory && <>
+      <nav className={styles.shortcuts} aria-label="地區總覽段落">
+        <a href="#cities">查縣市</a>
+        <a href="#transport">查交通與轉乘</a>
+      </nav>
+      <section id="cities" className={styles.directorySection}>
         <h2>全台地區與城市對照表</h2>
-        <table className={styles.directory}>
-          <caption>依本站目前公開的城市頁整理</caption>
+        {cityGroups.length === 0 ? <p>目前無法列出城市入口，請稍後再試。</p> : <table className={styles.directory}>
+          <caption>選擇目的地所在的城市；想比較附近縣市，請選專區。</caption>
           <thead><tr><th scope="col">專區</th><th scope="col">城市入口</th></tr></thead>
           <tbody>
             {cityGroups.map((region) => (
@@ -83,11 +87,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
       </section>
-    )}
-    {guide.sections.map((section) => (
-      <section key={section.heading}>
+    </>}
+    {guide.sections.map((section, index) => (
+      <section key={section.heading} id={isDirectory && index === 0 ? "transport" : undefined}>
         <h2>{section.heading}</h2>
         {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         {section.steps && <ol className={styles.steps}>{section.steps.map((step) => <li key={step}>{step}</li>)}</ol>}

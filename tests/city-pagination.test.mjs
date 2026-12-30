@@ -44,6 +44,25 @@ test('SSR pagination exposes ordinary anchor links and does not invent empty-cit
  const pager=read('components/CityPagination.tsx');assert.match(pager,/rel="next"/);assert.match(pager,/rel="prev"/);assert.match(pager,/aria-current/);assert.doesNotMatch(pager,/use client/);
  const city=read('app/regions/[slug]/[city]/page.tsx');assert.match(city,/await searchParams/);assert.match(city,/alternates: \{ canonical: url \}/);assert.match(city,/page > 1.*notFound\(\)/);assert.match(city,/permanentRedirect\(cityUrl\)/);assert.doesNotMatch(city,/profileExamples/);
 });
+test('city details, public article query and matching FAQ schema stay on the first page',()=>{
+ const city=read('app/regions/[slug]/[city]/page.tsx');
+ assert.match(city,/isFirstPage = page === 1/);
+ assert.match(city,/isFirstPage \? getPublishedArticleCards\(\) : \[\]/);
+ assert.match(city,/cityFaqs = isFirstPage \? withCityPlanningFaq/);
+ assert.match(city,/visibleFaqs\.length \? \[\{\s*"@type": "FAQPage"/);
+ const details=city.slice(city.indexOf('{isFirstPage && <>'),city.indexOf('</>}'));
+ for(const id of ['city-info','faq']){
+   assert.ok(details.includes('id="'+id+'"'));
+   assert.ok(city.includes('${cityUrl}#'+id));
+ }
+ assert.ok(details.includes('cityFaqs.map('));
+ assert.ok(details.includes('publishedArticles.map('));
+});
+test('missing pages keep their 404 and offer a direct city lookup instead of a redirect',()=>{
+ const missing=read('app/not-found.tsx');
+ assert.ok(missing.includes('href="/guides/taiwan-region-directory#cities"'));
+ assert.doesNotMatch(missing,/redirect\s*\(/i);
+});
 test('parent rows are stably ordered before range, profile lookup reuses city IDs',()=>{
  const cms=read('lib/cms.ts'),part=cms.slice(cms.indexOf('async function getPublishedProfilePageForCityUncached'),cms.indexOf('async function getPublishedProfileUncached'));
  assert.match(part,/order\("profiles\(sort_order\)"\)/);assert.match(part,/order\("profiles\(created_at\)"/);assert.match(part,/order\("profile_id"\)/);assert.doesNotMatch(part,/referencedTable|introduction|seo_description/);assert.match(part,/if \(error\) throw error/);

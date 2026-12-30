@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const duplicateCount = "display_name" in profile && isIndexableProfile(profile)
     ? await getPublishedProfileSeoDuplicateCount(profile.seo_title ?? "", profile.seo_description ?? "")
     : 0;
-  const indexable = "display_name" in profile ? isIndexableProfile(profile) && duplicateCount <= 1 : true;
+  const indexable = "display_name" in profile ? isIndexableProfile(profile, duplicateCount) : true;
   return {
     title: seo.title.includes(settings.brand.name) ? { absolute: seo.title } : seo.title,
     description,

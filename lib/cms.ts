@@ -50,25 +50,33 @@ export function profileCardPath(profile: Pick<CmsProfile, "card_image_path" | "p
     .find((item) => !isVideoMedia(item.storage_path))?.storage_path;
 }
 
-async function getPublishedProfilesUncached() {
+// Only used for the sitemap. Cache the final XML, not the entire catalogue.
+export async function getPublishedProfiles() {
   const supabase = createPublicClient();
   const profiles: CmsProfileIndex[] = [];
   const pageSize = 1000;
+  let total: number | undefined;
   for (let start = 0; ; start += pageSize) {
-    const { data, error } = await supabase.from("profiles")
+    const { data, error, count, status } = await supabase.from("profiles")
       // Sitemap generation runs across thousands of records. Requiring the
       // dedicated card image keeps this query small and avoids expanding every
       // gallery row only to decide indexing eligibility.
-      .select("id,slug,display_name,introduction,card_image_path,seo_title,seo_description,updated_at")
+      .select("id,slug,display_name,introduction,card_image_path,seo_title,seo_description,updated_at", { count: "exact" })
       .eq("status", "published")
       .order("sort_order")
       .order("created_at", { ascending: false })
       .order("id")
       .range(start, start + pageSize - 1);
-    if (error) throw error;
-    profiles.push(...((data ?? []) as CmsProfileIndex[]));
-    if ((data?.length ?? 0) < pageSize) break;
+    if (error || !data || count == null || (total !== undefined && count !== total)) {
+      console.warn("profile-sitemap: incomplete read", { status, start });
+      throw new Error("Catalogue unavailable or changed during read");
+    }
+    total = count;
+    profiles.push(...data);
+    if (profiles.length === total) break;
+    if (data.length !== pageSize || profiles.length > total) throw new Error("Incomplete catalogue");
   }
+  if (new Set(profiles.map(p => p.id)).size !== total) throw new Error("Unstable catalogue");
   return profiles;
 }
 
@@ -295,7 +303,6 @@ async function getPublicSettingsBundleUncached() {
 const cacheOptions = { revalidate: 300 } as const;
 const getPublicSettingsBundle = publicCache(getPublicSettingsBundleUncached, ["public-settings-bundle"], { ...cacheOptions, tags: ["site-settings"] });
 
-export const getPublishedProfiles = publicCache(getPublishedProfilesUncached, ["published-profiles"], { ...cacheOptions, tags: ["profiles"] });
 export const getPublishedProfilesForCity = publicCache(getPublishedProfilesForCityUncached, ["published-profiles-city"], { ...cacheOptions, tags: ["profiles", "regions"] });
 export const getPublishedProfilePageForCity = publicCache(getPublishedProfilePageForCityUncached, ["published-profile-page-city-v2"], { ...cacheOptions, tags: ["profiles", "regions"] });
 export const getPublishedProfile = publicCache(getPublishedProfileUncached, ["published-profile-v2"], { ...cacheOptions, tags: ["profiles"] });
