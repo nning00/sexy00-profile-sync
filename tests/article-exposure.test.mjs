@@ -35,5 +35,8 @@ test("editorial guide links stay relevant to the article", () => {
   assert.equal(guideByArticle.get("service-quote-total-checklist")?.href, "/guides/delivery-tea-guide");
   assert.equal(guideByArticle.get("booking-time-location-communication-guide")?.href, "/guides/fixed-location-guide");
   assert.equal(guideByArticle.get("booking-privacy-payment-safety-checklist")?.href, "/guides/booking-safety-guide");
+  assert.equal(guideByArticle.get("safe-meeting-guide")?.href, "/guides/fixed-location-guide");
+  assert.equal(guideByArticle.get("appointment-change-message-templates")?.href, "/guides/delivery-tea-guide");
+  assert.equal(guideByArticle.get("safety-and-privacy-guide")?.href, "/guides/booking-safety-guide");
   assert.equal(guideByArticle.has("public-wifi-safety-checklist"), false);
 });

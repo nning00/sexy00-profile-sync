@@ -1,6 +1,7 @@
 import { legacyIconDestination } from "../lib/legacy-icon-path";
 import handler from "vinext/server/fetch-handler";
 import { withRequestPerformance } from "../lib/request-performance";
+import { cachedProfileFeed } from "../lib/profile-sitemap-cache";
 import { triggerProfileSync } from "./profile-sync-trigger.mjs";
 
 const PUBLIC_HTML_CACHE_CONTROL = "public, max-age=0, s-maxage=300, stale-while-revalidate=600";
@@ -50,7 +51,7 @@ const worker = {
     const timed = (request.method === "GET" || request.method === "HEAD") &&
       (!requestUrl.pathname.startsWith("/admin") && !requestUrl.pathname.startsWith("/api") || requestUrl.pathname === "/api/health");
     const response = timed
-      ? await withRequestPerformance(() => handler.fetch(request, env, ctx))
+      ? await withRequestPerformance(() => cachedProfileFeed(request, () => handler.fetch(request, env, ctx), job => ctx.waitUntil(job)))
       : await handler.fetch(request, env, ctx);
     return withPublicHeaders(response, request);
   },

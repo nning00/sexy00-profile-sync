@@ -6,8 +6,8 @@ const runner=readFileSync('scripts/edc-profile-sync.mjs','utf8');
 test('release adapter targets only the correct sexy00 repository and baseline',()=>{
  const adapter=readFileSync('scripts/controlled-release.mjs','utf8');
  assert.match(adapter,/repo='nning00\/sexy00-profile-sync'/);
- assert.match(adapter,/d8be61bc-768a-4556-afce-481bbc69a107/);
- assert.match(adapter,/5d66f7bd-d893-4afc-949b-cce19a4668ab/);
+ assert.match(adapter,/1b0b6a7f-bf2a-469c-891a-c8aa300c52c8/);
+ assert.match(adapter,/02b7e014-19f4-4e13-afd1-4c41416f9257/);
  assert.match(adapter,/assertTriggerSecret\(JSON.parse\(wr\('versions','view'/);
  assert.match(adapter,/async updateTriggers\(\)\{await cron.assertExisting\(\);\}/);
  assert.doesNotMatch(adapter,/cron\.enable\(/);

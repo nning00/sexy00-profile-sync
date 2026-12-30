@@ -40,8 +40,10 @@ export const guidesByCategory = new Map([
 export const guideByArticle = new Map([
   ["service-quote-total-checklist", guidesByCategory.get("booking-guide")],
   ["smooth-booking-master-guide", guidesByCategory.get("booking-guide")],
+  ["appointment-change-message-templates", guidesByCategory.get("booking-guide")],
   ["booking-time-location-communication-guide", guidesByCategory.get("beginner-guide")],
   ["first-relaxation-planning-guide", guidesByCategory.get("beginner-guide")],
   ["booking-privacy-payment-safety-checklist", guidesByCategory.get("safety-guide")],
-  ["safe-meeting-guide", guidesByCategory.get("safety-guide")],
+  ["safe-meeting-guide", guidesByCategory.get("beginner-guide")],
+  ["safety-and-privacy-guide", guidesByCategory.get("safety-guide")],
 ]);

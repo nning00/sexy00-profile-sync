@@ -38,3 +38,14 @@ test("city recommendations prioritize local titles across the catalogue and dive
   assert.deepEqual(cityRecommendations([old, hidden, old], "台北"), [old]);
   assert.deepEqual(cityRecommendations([], "台北"), []);
 });
+
+test("the image privacy link follows publication and category visibility without duplicating a card", () => {
+  const help = card("intimate-image-threat-help-taiwan", "影像遭到威脅");
+  const photo = card("photo-sharing-privacy-checklist", "照片分享檢查");
+  const curated = [{ href: "/articles/" + photo.slug, label: "照片定位" }];
+  assert.deepEqual(articleRecommendations([help, photo], help, curated), { contextualLinks: curated, relatedArticles: [] });
+  const masked = { ...photo, category_id: "hidden", article_categories: null };
+  for (const cards of [[help], [help, masked]]) {
+    assert.deepEqual(articleRecommendations(cards, help, curated), { contextualLinks: [], relatedArticles: [] });
+  }
+});

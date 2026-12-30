@@ -45,7 +45,8 @@ function hasRealImage(profile: ProfileIndexCandidate) {
  * present. Keeping this rule shared prevents the page metadata and sitemap
  * from making contradictory indexing decisions.
  */
-export function isIndexableProfile(profile: ProfileIndexCandidate) {
+export function isIndexableProfile(profile: ProfileIndexCandidate, publishedMatches = 1) {
+  if (publishedMatches > 1) return false;
   const slug = clean(profile.slug);
   const name = clean(profile.display_name);
   const title = clean(profile.seo_title);
@@ -63,6 +64,23 @@ export function isIndexableProfile(profile: ProfileIndexCandidate) {
 
 export function profileSeoFingerprint(profile: ProfileIndexCandidate) {
   return `${clean(profile.seo_title).normalize("NFKC").toLocaleLowerCase("zh-Hant")}\u0000${clean(profile.seo_description).normalize("NFKC").toLocaleLowerCase("zh-Hant")}`;
+}
+
+// Mirror the page's published-only, exact title + description count, including
+// siblings without a cover. A separate normalized key keeps the existing
+// single-representative policy for typographic variants.
+export function sitemapProfiles<T extends ProfileIndexCandidate>(published: T[]) {
+  const keys = published.map(p => JSON.stringify([p.seo_title, p.seo_description]));
+  const counts = new Map<string, number>();
+  for (const key of keys) counts.set(key, (counts.get(key) ?? 0) + 1);
+  const seen = new Set<string>();
+  return published.filter((profile, i) => {
+    if (!isIndexableProfile(profile, counts.get(keys[i]))) return false;
+    const fingerprint = profileSeoFingerprint(profile);
+    if (seen.has(fingerprint)) return false;
+    seen.add(fingerprint);
+    return true;
+  });
 }
 
 export function profileIndexingIssues(profile: ProfileIndexCandidate) {

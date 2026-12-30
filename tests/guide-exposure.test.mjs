@@ -26,7 +26,7 @@ test("each guide has a dated revision and contextual, attributable HTTPS sources
     for (const { href, label } of sources) {
       const url = new URL(href);
       assert.equal(url.protocol, "https:");
-      assert.match(url.hostname, /^(?:(?:www|police|165)\.npa\.gov\.tw|web\.metro\.taipei|www\.thsrc\.com\.tw)$/);
+      assert.match(url.hostname, /^(?:(?:www|police|165)\.npa\.gov\.tw|web\.metro\.taipei|www\.thsrc\.com\.tw|tip\.railway\.gov\.tw)$/);
       assert.ok(label.trim());
     }
   }
@@ -40,4 +40,16 @@ test("workflow steps, illustrated prices, risk examples and location comparisons
   assert.ok(quote.rows.some(([label, amount]) => label === "已知小計" && amount === "1,200 元"));
   assert.deepEqual(fixed.sections[0].table.headers.slice(1), ["定點茶", "外送茶"]);
   assert.equal(safety.sections.find(({ table }) => table).table.rows.length, 3);
+});
+
+test("guide summaries answer distinct questions and the directory includes a usable rail timetable", () => {
+  const [delivery, fixed, , directory] = seoGuides;
+  assert.equal(new Set(seoGuides.map(({ description }) => description)).size, seoGuides.length);
+  assert.match(delivery.description, /變更條件/);
+  assert.match(fixed.description, /定點茶.*意思.*地點/);
+  assert.match(directory.description, /基隆.*北部.*雲林.*中部.*嘉義.*屏東.*南部/);
+  const transfer = directory.sections.find(({ source }) => source?.href === "https://tip.railway.gov.tw/tra-tip-web/tip/tip001/tip112/querybytime");
+  assert.ok(transfer);
+  assert.match(transfer.paragraphs.join(""), /新烏日.*臺中/);
+  assert.ok(seoGuides.every(({ dateModified }) => Date.parse(guideIndexModified) >= Date.parse(dateModified)));
 });

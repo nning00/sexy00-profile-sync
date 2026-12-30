@@ -15,7 +15,14 @@
   line-height: 1.8;
 }
 
-.lead + .directorySection {
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 16px;
+}
+
+.shortcuts + .directorySection {
   padding-top: 16px;
 }
 
@@ -83,6 +90,7 @@
   gap: 4px;
 }
 
+.shortcuts a,
 .directory a,
 .reading a {
   display: inline-flex;

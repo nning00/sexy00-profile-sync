@@ -81,7 +81,9 @@ export async function generateMetadata({ params, searchParams }: CityPageProps):
   const editorial = cityEditorialMetadata(location.city);
   const title = page > 1 ? `${location.city.name}公開形象列表｜第 ${page} 頁` : editorial.title || `${location.city.name}成人形象介紹與預約諮詢`;
   const baseDescription = editorial.description || `${location.city.name}地區的成人形象展示與合法預約諮詢資訊。重視隱私、成年限定、清楚溝通與雙方同意。`;
-  const description = page > 1 ? `${location.city.name}公開形象列表第 ${page} 頁。${baseDescription}` : baseDescription;
+  const description = page > 1
+    ? `${location.city.name}公開形象列表第 ${page} 頁，從第 ${(page - 1) * CITY_PAGE_SIZE + 1} 筆開始。可依頁碼瀏覽，或返回${location.city.name}首頁查交通與常見問題。`
+    : baseDescription;
   return {
     title,
     description,
@@ -102,12 +104,14 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   const search = await searchParams;
   const page = cityPageNumber(search.page);
   if (page === null) notFound();
+  const isFirstPage = page === 1;
+  const offset = (page - 1) * CITY_PAGE_SIZE;
   const [{ region, city }, profilePage, content, settings, allArticleCards] = await Promise.all([
     getLocation(slug, citySlug),
-    getPublishedProfilePageForCity(slug, citySlug, (page - 1) * CITY_PAGE_SIZE, CITY_PAGE_SIZE),
+    getPublishedProfilePageForCity(slug, citySlug, offset, CITY_PAGE_SIZE),
     getContentSettings(),
     getSiteSettings(),
-    getPublishedArticleCards(),
+    isFirstPage ? getPublishedArticleCards() : [],
   ]);
   if (!region || !city) notFound();
   const cityUrl = `/regions/${region.slug}/${city.slug}`;
@@ -131,8 +135,8 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
   const pageUrl = cityPageHref(cityUrl, page);
   const localContent = getCitySeoContent(city.slug, city.name);
   const travelSource = cityTravelSource(city.slug);
-  const cityFaqs = withCityPlanningFaq(city.slug, page, getCityFaqs(city.name, city.faqs));
-  const arrival = page === 1 ? arrivals.get(city.slug) : undefined;
+  const cityFaqs = isFirstPage ? withCityPlanningFaq(city.slug, page, getCityFaqs(city.name, city.faqs)) : [];
+  const arrival = isFirstPage ? arrivals.get(city.slug) : undefined;
   const arrivalFaq = arrival && !hasCityQuestion(cityFaqs, arrival.question) ? arrival : undefined;
   const visibleFaqs = arrivalFaq ? [arrivalFaq, ...cityFaqs] : cityFaqs;
   const cityStructuredData = {
@@ -157,14 +161,14 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
           const profileSlug = profile.slug;
           return {
             "@type": "ListItem",
-            position: (page - 1) * CITY_PAGE_SIZE + index + 1,
+            position: offset + index + 1,
             url: absoluteUrl(`/profiles/${profileSlug}`),
             name,
             image: imageStructuredData(image, `${name}形象照片`),
           };
         }),
       },
-      {
+      ...(visibleFaqs.length ? [{
         "@type": "FAQPage",
         "@id": `${absoluteUrl(pageUrl)}#faq`,
         mainEntity: visibleFaqs.map((faq) => ({
@@ -172,7 +176,7 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
           name: faq.question,
           acceptedAnswer: { "@type": "Answer", text: faq.answer },
         })),
-      },
+      }] : []),
     ],
   };
 
@@ -194,8 +198,14 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
         <div className="section-heading">
           <div className="article-breadcrumbs"><Link href="/">首頁</Link><span>/</span><Link href={`/regions/${region.slug}`}>{region.name}</Link><span>/</span><strong>{city.name}</strong></div>
           <h1>{city.page_title || `${city.name}地區精選資訊`}{page > 1 && `｜第 ${page} 頁`}</h1>
-          <p>{city.gallery_description || `瀏覽${city.name}地區的成人形象介紹與公開資訊；實際內容與可安排情況，請透過正式聯絡方式確認。`}</p>
+          {isFirstPage
+            ? <p>{city.gallery_description || `瀏覽${city.name}地區的成人形象介紹與公開資訊；實際內容與可安排情況，請透過正式聯絡方式確認。`}</p>
+            : <p>本頁顯示第 {offset + 1} 至 {offset + displayedProfiles.length} 筆。</p>}
           <p className="city-profile-count">目前共整理 {profileTotal} 筆公開形象資訊；頁面數量不代表即時可安排。</p>
+          {!isFirstPage && <nav className={styles.sources} aria-label={`${city.name}首頁資訊`}>
+            <Link href={`${cityUrl}#city-info`} prefetch={false}>{city.name}地區與交通</Link>
+            <Link href={`${cityUrl}#faq`} prefetch={false}>常見問題</Link>
+          </nav>}
         </div>
         {arrivalFaq && <aside className={styles.arrival} aria-labelledby="arrival-title">
           <h2 id="arrival-title">{arrivalFaq.question}</h2>
@@ -207,7 +217,8 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
         <CityPagination base={cityUrl} page={page} totalPages={Math.ceil(profileTotal / CITY_PAGE_SIZE)} />
       </section>
 
-      <section className="city-seo section">
+      {isFirstPage && <>
+      <section className="city-seo section" id="city-info">
         <div><p className="eyebrow">LOCAL PLANNING</p><h2>{city.name}{content.labels.city_info_heading_suffix}</h2></div>
         <div>
           <p>{city.summary || `${city.name}地區提供成人形象介紹與合法預約諮詢資訊，所有互動皆以成年人、自願、尊重隱私為前提。`}</p>
@@ -224,15 +235,15 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
           <h2 id="city-local-guide-title">{city.name}詢問前的地區確認</h2>
           <p>常見搜尋生活圈包含下列區域；是否能安排、交通時間與實際地點仍以正式回覆為準。</p>
           <ul>{localContent.areas.map((area) => <li key={area}>{area}</li>)}</ul>
-          {page === 1 && <div className={styles.sources}>
+          <div className={styles.sources}>
             <a href={travelSource.url} rel="noreferrer">{travelSource.label}</a>
             {city.slug === "kaohsiung" && <a href="https://www.krtc.com.tw/Guide/station_map?n=R11" rel="noreferrer">高雄捷運高雄車站位置圖</a>}
             {region.slug === "east-islands" && <Link href="/regions/east-islands#travel-check">東部及離島出發前查核表</Link>}
-          </div>}
+          </div>
         </div>
         <div className="city-guide-links">
           <h2>先閱讀流程與安全指南</h2>
-          {seoGuides.map((guide) => <Link href={`/guides/${guide.slug}`} key={guide.slug}><strong>{guide.title}</strong><span>{guide.description}</span></Link>)}
+          {seoGuides.map((guide) => <Link href={`/guides/${guide.slug}`} key={guide.slug}><strong>{guide.title}</strong><span>{guide.teaser}</span></Link>)}
         </div>
       </section>
 
@@ -241,10 +252,12 @@ export default async function CityPage({ params, searchParams }: CityPageProps) 
         <div>{publishedArticles.map((article) => <Link href={`/articles/${article.slug}`} key={article.slug}><strong>{article.title}</strong><span>{article.excerpt || "閱讀流程、安全與隱私注意事項。"}</span></Link>)}</div>
       </section>}
 
-      <section className="city-faq section" aria-labelledby="city-faq-title">
+      <section className="city-faq section" id="faq" aria-labelledby="city-faq-title">
         <p className="eyebrow">FAQ</p><h2 id="city-faq-title">{city.name}地區常見問題</h2>
         <div>{cityFaqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}</div>
       </section>
+
+      </>}
 
       <section className="contact section">
         <p className="eyebrow">CONTACT</p><h2>詢問{city.name}地區資訊</h2>
